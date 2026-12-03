@@ -1,7 +1,7 @@
 name: OpenSilver.ControlsKit Build
 
 env:
-  NEXT_RELEASE_VERSION: '3.4.0'
+  NEXT_RELEASE_VERSION: '3.5.0'
 
 on:
   workflow_dispatch:
@@ -33,6 +33,9 @@ jobs:
   OpenSilver-ControlsKit-Build:
     if: github.repository_owner == 'OpenSilver'
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: microsoft/setup-msbuild@v1.1.3
       - name: Inject slug/short variables
@@ -74,7 +77,14 @@ jobs:
         run: |
            dotnet nuget push "src\build\output\ControlsKit\*.nupkg" -k ${{ secrets.MYGET_RC_TOKEN }} -s ${{ secrets.MYGET_RC_FEED }}
 
+      - name: NuGet login
+        if: ${{ inputs['publish-nuget-org'] }}
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Upload packages to NuGet.org
         if: ${{ inputs['publish-nuget-org'] }}
         run: |
-          dotnet nuget push "src\build\output\ControlsKit\*.nupkg" -k ${{ secrets.NUGET_ORG_API_KEY }} -s https://api.nuget.org/v3/index.json
+          dotnet nuget push "src\build\output\ControlsKit\*.nupkg" -k ${{ steps.login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
